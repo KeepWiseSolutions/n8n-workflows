@@ -1,0 +1,290 @@
+{
+  "name": "Keewi · Propuesta comercial con IA en Google Slides",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "# Propuesta comercial con IA\nDe las notas de una llamada a una propuesta en Google Slides con tu diseño, en minutos.\n\n### Necesitas\n- Una clave de OpenAI\n- Google Drive y Google Slides\n- Una plantilla de Slides con estos marcadores: `{{proposalName}}`, `{{prospectFullName}}`, `{{companyName}}`, `{{problemTitle}}`, `{{problemStatement}}`, `{{solutionTitle}}`, `{{solutionStatement}}`, `{{investmentAmount}}`\n\n### Configúralo en 3 pasos\n1. Conecta OpenAI, Google Drive y Google Slides.\n2. En **Duplicate proposal template** elige tu plantilla.\n3. Abre la URL del formulario, llénalo con un caso de prueba y revisa la copia creada en tu Drive.\n\nRevisa siempre la propuesta antes de enviarla.\n\n_Idea original de **Nick Saraev**, fundador de LeftClick. Flujo mejorado y documentado por Felipe._\n\n---\nHecho por **Felipe · Keewi** · keewisol.com\n¿Lo quieres funcionando en tu negocio? Escríbeme y lo implementamos juntos.",
+        "width": 480,
+        "height": 600,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -610,
+        70
+      ],
+      "id": "ea784b5d-97de-4ce8-98ab-2f9fceb894d7",
+      "name": "Nota 3db5b9"
+    },
+    {
+      "parameters": {
+        "content": "## 1 · Formulario\nAl salir de la llamada llenas nombre, necesidad, solución y precio.",
+        "width": 260,
+        "height": 420,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -70,
+        70
+      ],
+      "id": "318f032d-c856-450a-82e4-c54e34ff36e1",
+      "name": "Nota 4be11a"
+    },
+    {
+      "parameters": {
+        "content": "## 2 · La IA redacta\nConvierte tus notas en títulos y párrafos de problema, solución e inversión.",
+        "width": 500,
+        "height": 420,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        230,
+        70
+      ],
+      "id": "2e7665e0-02c9-498c-9284-6a707c1b85fb",
+      "name": "Nota 59ca84"
+    },
+    {
+      "parameters": {
+        "content": "## 3 · Propuesta lista\nCopia tu plantilla de Google Slides y reemplaza cada marcador con el texto de la IA.",
+        "width": 500,
+        "height": 420,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        790,
+        70
+      ],
+      "id": "4b4c938e-2ae9-4be5-9e7b-79572e2ea1ec",
+      "name": "Nota ed4267"
+    },
+    {
+      "parameters": {
+        "jsCode": "const output = $input.first().json.output;\nconst text = output[0].content[0].text.trim();\n\nconst startIdx = text.indexOf('{');\nconst endIdx = text.lastIndexOf('}');\n\nconst jsonStr = text.substring(startIdx, endIdx + 1);\nconst parsed = JSON.parse(jsonStr);\n\nreturn [{ json: parsed }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        300
+      ],
+      "id": "7937b8ab-e90c-44a7-97d6-04a91fc77a22",
+      "name": "Parse AI JSON"
+    },
+    {
+      "parameters": {
+        "formTitle": "Proposal generator",
+        "formDescription": "Llena esto al salir de la llamada de venta y recibe la propuesta lista en minutos.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Prospect first name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Prospect last name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Prospect email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "What are their needs?",
+              "fieldType": "textarea",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "What is our solution",
+              "fieldType": "textarea",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "How much will be charged?",
+              "fieldType": "number",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        300
+      ],
+      "id": "350deb2b-7902-4b7d-869f-7128ce016821",
+      "name": "Salesperson Fills Form"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-5-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-5-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are a helpful, intelligent proposal generation assistant."
+            },
+            {
+              "content": "=Your task is to take as input a form that a salesperson submits with a bunch of information about the prospect's needs and their solution and the investment amount, as well as some of their personal details, and then convert this into a JSON format that I will supply below.\n\n{\n  \"proposalName\": \"\",\n  \"prospectFullName\": \"\",\n  \"companyName\": \"\",\n  \"problemTitle\": \"\",\n  \"problemStatement\": \"\",\n  \"solutionTitle\": \"\",\n  \"solutionStatement\": \"\",\n  \"investmentAmount\": \"\"\n}\n\nRules:\n- The problem title and problem statement should accurately reflect both the direct expense that they are currently spending on the problem and the opportunity cost that they are spending not having solved the problem.\nThe problem and solution statement should be one medium-sized paragraph, no more.\n- When pitching the solution statement, if tools are suggested in the form input, use those tools. If not, hypothesize a way that we can solve the problem using n8n, tools like Google Sheets, ClickUp, Typeform, OpenAI, and related systems.\nInvestment amount should follow US dollar conventions, comma as a thousands separator, etc. Phrase it as \"Your investment amount will be $X paid in full at the beginning of our arrangement.\"\n- Write every value in Spanish.\n- Return only the JSON object."
+            },
+            {
+              "content": "={{ $json['Prospect first name'] }}\n{{ $json['Prospect last name'] }}\n{{ $json['Prospect email'] }}\n{{ $json['What are their needs?'] }}\n{{ $json['What is our solution'] }}\n{{ $json['How much will be charged?'] }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        300,
+        300
+      ],
+      "id": "a34741a3-a07b-4b4e-91ac-07b13186b7ee",
+      "name": "AI Generates Variables"
+    },
+    {
+      "parameters": {
+        "operation": "copy",
+        "fileId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Select your proposal template"
+        },
+        "name": "={{ $json.proposalName }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        860,
+        300
+      ],
+      "id": "28761eaf-6b45-4090-8085-0294c926235e",
+      "name": "Duplicate proposal template"
+    },
+    {
+      "parameters": {
+        "operation": "replaceText",
+        "presentationId": "={{ $json.id }}",
+        "textUi": {
+          "textValues": [
+            {
+              "text": "{{proposalName}}",
+              "replaceText": "={{ $('Parse AI JSON').item.json.proposalName }}"
+            },
+            {
+              "text": "{{prospectFullName}}",
+              "replaceText": "={{ $('Parse AI JSON').item.json.prospectFullName }}"
+            },
+            {
+              "text": "{{companyName}}",
+              "replaceText": "={{ $('Parse AI JSON').item.json.companyName }}"
+            },
+            {
+              "text": "{{problemTitle}}",
+              "replaceText": "={{ $('Parse AI JSON').item.json.problemTitle }}"
+            },
+            {
+              "text": "{{problemStatement}}",
+              "replaceText": "={{ $('Parse AI JSON').item.json.problemStatement }}"
+            },
+            {
+              "text": "{{solutionTitle}}",
+              "replaceText": "={{ $('Parse AI JSON').item.json.solutionTitle }}"
+            },
+            {
+              "text": "{{solutionStatement}}",
+              "replaceText": "={{ $('Parse AI JSON').item.json.solutionStatement }}"
+            },
+            {
+              "text": "{{investmentAmount}}",
+              "replaceText": "={{ $('Parse AI JSON').item.json.investmentAmount }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSlides",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        300
+      ],
+      "id": "e0ea28eb-ce91-4141-9465-52510880e6e0",
+      "name": "Update with AI variables"
+    }
+  ],
+  "connections": {
+    "Salesperson Fills Form": {
+      "main": [
+        [
+          {
+            "node": "AI Generates Variables",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Generates Variables": {
+      "main": [
+        [
+          {
+            "node": "Parse AI JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Duplicate proposal template": {
+      "main": [
+        [
+          {
+            "node": "Update with AI variables",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI JSON": {
+      "main": [
+        [
+          {
+            "node": "Duplicate proposal template",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false,
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

@@ -1,0 +1,463 @@
+{
+  "name": "Keewi · Informe semanal de campañas con IA, QA y revisión humana",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "# Informe semanal de campañas con IA\nUn informe corto y claro para tu cliente cada lunes, con cifras verificadas y una persona que lo aprueba antes de enviarlo.\n\n### Necesitas\n- Google Sheets con una hoja **Campaigns**: `Week`, `Campaign`, `Spend`, `Clicks`, `Leads` (exportada de Google Ads, Meta o la plataforma que uses)\n- Una clave de la API de Claude como variable de entorno `ANTHROPIC_API_KEY`\n- Slack y Trello\n\n### Configúralo en 4 pasos\n1. Conecta Google Sheets, Slack y Trello.\n2. En **Client config** pon el nombre del cliente, el idioma del informe y el ID de la lista de Trello.\n3. Elige la hoja de datos y el canal de Slack.\n4. Ejecútalo una vez a mano, revisa el borrador y actívalo.\n\n---\nHecho por **Felipe · Keewi** · keewisol.com\n¿Lo quieres funcionando en tu negocio? Escríbeme y lo implementamos juntos.",
+        "width": 480,
+        "height": 680,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -610,
+        -50
+      ],
+      "id": "0a16e012-ead7-4076-a0cf-a1edc86d8e65",
+      "name": "Nota 83bcd3"
+    },
+    {
+      "parameters": {
+        "content": "## 1 · Datos y cálculos\nCada lunes lee la hoja de campañas y calcula en código los cambios de la semana: inversión, leads y costo por lead.\n**La IA nunca hace cuentas.**",
+        "width": 1020,
+        "height": 680,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -70,
+        -50
+      ],
+      "id": "25158c9d-9929-45b0-bdff-bd1337fb25e6",
+      "name": "Nota 86c94e"
+    },
+    {
+      "parameters": {
+        "content": "## 2 · Borrador y control de calidad\nClaude redacta el informe en lenguaje simple. Una segunda llamada revisa que cada número del borrador exista en los datos.",
+        "width": 760,
+        "height": 680,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1010,
+        -50
+      ],
+      "id": "12291532-907b-4a7f-8f2f-02dca9045704",
+      "name": "Nota 8604ed"
+    },
+    {
+      "parameters": {
+        "content": "## 3 · Decide una persona\nSi pasa el control, el borrador llega a Slack con una tarjeta en Trello para revisarlo y enviarlo.\nSi falla, solo llega una alerta: nada sale al cliente sin revisión.",
+        "width": 760,
+        "height": 680,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1830,
+        -50
+      ],
+      "id": "c0d7d44e-8319-4c3a-a004-457cc0bfeb5f",
+      "name": "Nota 8c4dc3"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "50c2efaa-5e71-482b-bac7-2b5fd43507c2",
+      "name": "Every Monday 7am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a7b221da-e5b4-408c-a1b7-251bb2660405",
+              "name": "clientName",
+              "value": "Mi cliente",
+              "type": "string"
+            },
+            {
+              "id": "86082a2e-7e2f-4356-9826-fcba57689d94",
+              "name": "reportLanguage",
+              "value": "Spanish",
+              "type": "string"
+            },
+            {
+              "id": "6da4110c-f493-47ed-a75d-8ffba79794d4",
+              "name": "trelloListId",
+              "value": "TRELLO_LIST_ID",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a8c8b905-012a-4384-8e3b-2ef9333c9c92",
+      "name": "Client config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Select your campaign data sheet"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Campaigns"
+        },
+        "options": {}
+      },
+      "id": "e1a9b7bc-2106-4880-a07b-90c1641c8f30",
+      "name": "Campaign data (Google Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        520,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// The math happens here, never in the AI.\n// Sheet columns: Week (YYYY-MM-DD), Campaign, Spend, Clicks, Leads\nconst rows = $input.all().map(i => i.json);\nconst weeks = [...new Set(rows.map(r => String(r.Week)))].sort();\nconst cur = weeks.at(-1), prev = weeks.at(-2);\nconst pct = (a, b) => (a != null && b ? Math.round(((a - b) / b) * 1000) / 10 : null);\nconst sum = (list, k) => list.reduce((s, r) => s + Number(r[k] || 0), 0);\nconst names = [...new Set(rows.map(r => r.Campaign))];\nconst campaigns = names.map(name => {\n  const pick = w => rows.filter(r => r.Campaign === name && String(r.Week) === w);\n  const m = list => { const o = { spend: sum(list, 'Spend'), clicks: sum(list, 'Clicks'), leads: sum(list, 'Leads') };\n    o.cpl = o.leads ? Math.round((o.spend / o.leads) * 100) / 100 : null; return o; };\n  const c = m(pick(cur)), p = m(pick(prev));\n  const flags = [];\n  if (pct(c.cpl, p.cpl) > 20) flags.push('Cost per lead up more than 20%');\n  if (pct(c.leads, p.leads) < -20) flags.push('Leads down more than 20%');\n  return { campaign: name, current: c, previous: p,\n           change_pct: { spend: pct(c.spend, p.spend), leads: pct(c.leads, p.leads), cpl: pct(c.cpl, p.cpl) }, flags };\n});\nreturn [{ json: { client: $('Client config').first().json.clientName, week: cur, previous_week: prev, campaigns } }];"
+      },
+      "id": "a7a7a8c5-a517-48aa-9957-f01075e76f54",
+      "name": "Week-over-week math",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{ $env.ANTHROPIC_API_KEY }}"
+            },
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "anthropic-beta",
+              "value": "server-side-fallback-2026-07-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({model: 'claude-opus-5-5', max_tokens: 16000, output_config: { effort: 'medium' }, fallbacks: 'default', system: \"You write the weekly ad campaign report for a client. Write it in \" + $('Client config').first().json.reportLanguage + \". Use simple words, no jargon. Structure: 1) What happened this week (3 numbers max), 2) What it means, 3) One next action. Use only numbers present in the data. Never compute new numbers yourself. Keep it under 150 words.\", messages: [{ role: 'user', content: JSON.stringify($json) }] }) }}",
+        "options": {}
+      },
+      "id": "c746f7c0-1bc4-489e-b025-14516e5607bb",
+      "name": "Claude: draft report",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1080,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{ $env.ANTHROPIC_API_KEY }}"
+            },
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "anthropic-beta",
+              "value": "server-side-fallback-2026-07-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({model: 'claude-opus-5-5', max_tokens: 16000, output_config: { effort: 'medium' }, fallbacks: 'default', system: \"You are a QA reviewer. Compare the draft report with the source data. Every number in the draft must appear in the data. Flag any claim the data does not support. Answer with JSON only: {\\\"pass\\\": true|false, \\\"issues\\\": [\\\"...\\\"], \\\"summary\\\": \\\"one or two sentences on what you checked and what the reviewer should look at\\\"}.\", messages: [{ role: 'user', content: 'SOURCE DATA:\\n' + JSON.stringify($('Week-over-week math').first().json) + '\\n\\nDRAFT:\\n' + $json.content.filter(b => b.type === 'text').map(b => b.text).join('') }] }) }}",
+        "options": {}
+      },
+      "id": "8a8ca1b0-969b-488c-afe4-1753990c48b8",
+      "name": "Claude: QA check",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1340,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// The QA agent answers with JSON only. Anything unparseable, or a refused draft, counts as a fail.\nconst draftMsg = $('Claude: draft report').first().json;\nconst draft = (draftMsg.content ?? []).filter(b => b.type === 'text').map(b => b.text).join('');\nconst text = ($json.content ?? []).filter(b => b.type === 'text').map(b => b.text).join('');\nlet qa;\ntry { qa = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); }\ncatch (e) { qa = { pass: false, issues: ['QA response was not valid JSON'] }; }\nif (draftMsg.stop_reason === 'refusal' || !draft) qa = { pass: false, issues: ['The draft is empty or was refused'] };\nreturn [{ json: { client: $('Week-over-week math').first().json.client, pass: qa.pass === true, issues: qa.issues ?? [], summary: qa.summary ?? '', draft } }];"
+      },
+      "id": "fe10ff9d-9fa0-46cb-bbb0-427dfb031184",
+      "name": "Parse QA result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1600,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "fdd12583-a9e1-4fae-8a82-3232dde266d5",
+              "leftValue": "={{ $json.pass }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0303c78d-932f-434d-aae4-e7eee3254fb4",
+      "name": "QA passed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1900,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Select your reports channel"
+        },
+        "text": "=*Weekly report draft: {{ $json.client }}*\n_QA summary: {{ $json.summary }}_\n\n{{ $json.draft }}\n\n_Review it, then send it to the client._",
+        "otherOptions": {}
+      },
+      "id": "bea8b4b6-c9e1-4ea2-9bc1-4ab3a8a65544",
+      "name": "Slack: draft for review",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2160,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "listId": "={{ $('Client config').first().json.trelloListId }}",
+        "name": "=Review + send weekly report: {{ $('Parse QA result').first().json.client }}",
+        "description": "Draft posted in Slack. QA passed.",
+        "additionalFields": {}
+      },
+      "id": "a1c5353f-dcc2-4dcd-bed8-9a038ff15cc7",
+      "name": "Trello: review card",
+      "type": "n8n-nodes-base.trello",
+      "typeVersion": 1,
+      "position": [
+        2420,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Select your reports channel"
+        },
+        "text": "=:warning: Report for {{ $json.client }} blocked by QA:\n{{ $json.issues.join('\\n') }}",
+        "otherOptions": {}
+      },
+      "id": "bb2b1cb4-3b66-4798-b147-4ace28a84174",
+      "name": "Slack: QA failed",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2160,
+        440
+      ]
+    }
+  ],
+  "connections": {
+    "Every Monday 7am": {
+      "main": [
+        [
+          {
+            "node": "Client config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Client config": {
+      "main": [
+        [
+          {
+            "node": "Campaign data (Google Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Week-over-week math": {
+      "main": [
+        [
+          {
+            "node": "Claude: draft report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude: draft report": {
+      "main": [
+        [
+          {
+            "node": "Claude: QA check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude: QA check": {
+      "main": [
+        [
+          {
+            "node": "Parse QA result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse QA result": {
+      "main": [
+        [
+          {
+            "node": "QA passed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "QA passed?": {
+      "main": [
+        [
+          {
+            "node": "Slack: draft for review",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Slack: QA failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack: draft for review": {
+      "main": [
+        [
+          {
+            "node": "Trello: review card",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Campaign data (Google Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Week-over-week math",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false,
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

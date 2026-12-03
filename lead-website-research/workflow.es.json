@@ -1,0 +1,618 @@
+{
+  "name": "Keewi · Investigación de leads desde su sitio web",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "# Investigación de leads desde su sitio web\nConvierte una lista de empresas en fichas listas para vender: qué hacen, a quién atienden y cómo contactarlas.\n\n### Necesitas\n- Una hoja de Google Sheets con las columnas `website`, `summary`, `phone`, `email`, `status`, `enriched_at`\n- Una clave de Firecrawl y una de OpenAI\n\n### Configúralo en 3 pasos\n1. Conecta Google Sheets, Firecrawl y OpenAI.\n2. En **Get leads**, **Save summary** y **Mark as unreachable** elige tu hoja.\n3. Ajusta el nicho en **Settings** y prueba con 3 filas.\n\n### Mejoras sobre la versión original\n- No reprocesa filas ya investigadas (columna `status`).\n- Los sitios caídos quedan marcados en vez de reintentarse para siempre.\n- Nicho e idioma configurables, sin texto fijo de un sector.\n- Reintentos automáticos y límite de texto para controlar el costo.\n\n_Idea original de **Nick Saraev**, fundador de LeftClick. Flujo mejorado y documentado por Felipe._\n\n---\nHecho por **Felipe · Keewi** · keewisol.com\n¿Lo quieres funcionando en tu negocio? Escríbeme y lo implementamos juntos.",
+        "width": 500,
+        "height": 1460,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -630,
+        -30
+      ],
+      "id": "4b2175d0-db2d-4fe9-b59e-ddaac2c40d02",
+      "name": "Nota dca988"
+    },
+    {
+      "parameters": {
+        "content": "## 1 · Arranque\nCorre a mano o cada mañana. En **Settings** defines el nicho y el idioma del resumen.",
+        "width": 500,
+        "height": 620,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -70,
+        -30
+      ],
+      "id": "46881e06-bfec-4e5e-9f75-f1283be9be0c",
+      "name": "Nota e029bf"
+    },
+    {
+      "parameters": {
+        "content": "## 2 · Leads pendientes\nLee tu hoja y toma solo las filas con sitio web y sin estado. Así nunca procesa dos veces el mismo lead.",
+        "width": 760,
+        "height": 620,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        490,
+        -30
+      ],
+      "id": "6ad3d5dd-6a29-47c5-948d-b4f7cb338be4",
+      "name": "Nota 7988c5"
+    },
+    {
+      "parameters": {
+        "content": "## 3 · Investigación uno por uno\nFirecrawl lee el sitio y la IA resume qué hacen. Teléfono y correo solo si aparecen en la página. Si el sitio no carga, la fila queda como `unreachable` y sigue con el siguiente.",
+        "width": 1360,
+        "height": 660,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -70,
+        770
+      ],
+      "id": "4559d83f-0b56-4296-b0c5-d4696fcab451",
+      "name": "Nota fe4439"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "id": "db163c2c-cbf6-4d1a-bff6-c372905283a0",
+      "name": "Run manually"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        400
+      ],
+      "id": "7d5cc0ee-69c8-435f-a15e-52b1418ce7c5",
+      "name": "Every morning"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b2531fa2-b623-409b-a879-80e9efb7c7a6",
+              "name": "niche",
+              "value": "clínicas odontológicas",
+              "type": "string"
+            },
+            {
+              "id": "67125b8a-5346-4805-94d2-b5193acf8a6f",
+              "name": "outputLanguage",
+              "value": "Spanish",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        300
+      ],
+      "id": "817c051c-d04b-4a3a-85e6-23d97b3d6c88",
+      "name": "Settings"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "Leads"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        560,
+        300
+      ],
+      "id": "440e0aae-bc75-4131-a0f6-75efddafe223",
+      "name": "Get leads"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "20a10eed-4732-4622-8e50-5d669f369909",
+              "leftValue": "={{ $json.website }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "aea073cc-5879-4cf2-a743-f8c37ab84c35",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        820,
+        300
+      ],
+      "id": "869916c3-8bfe-4002-af52-9ad99aec7977",
+      "name": "Pending with website"
+    },
+    {
+      "parameters": {
+        "maxItems": 100
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        1080,
+        300
+      ],
+      "id": "19e2247d-16a8-41d8-b463-0410ec76e727",
+      "name": "Max 100 per run"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        0,
+        1100
+      ],
+      "id": "03be83ca-ec5f-4969-820e-78ead2e04e28",
+      "name": "One lead at a time"
+    },
+    {
+      "parameters": {
+        "operation": "scrape",
+        "url": "={{ $json.website }}",
+        "scrapeOptions": {
+          "options": {
+            "formats": {
+              "format": [
+                {}
+              ]
+            },
+            "headers": {}
+          }
+        },
+        "requestOptions": {}
+      },
+      "type": "@mendable/n8n-nodes-firecrawl.firecrawl",
+      "typeVersion": 1,
+      "position": [
+        260,
+        1100
+      ],
+      "id": "7d4c0d4d-10ae-4051-86eb-fe937c805733",
+      "name": "Scrape website",
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-5-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-5-MINI"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "You are a careful B2B research assistant. You only report what the page says; you never invent data.",
+              "role": "system"
+            },
+            {
+              "content": "=The page below belongs to a business in this niche: {{ $('Settings').first().json.niche }}.\nRead it and return a JSON object with exactly these keys:\n{\n  \"summary\": \"\",\n  \"phone\": \"\",\n  \"email\": \"\"\n}\n\nRules:\n- summary: one paragraph in {{ $('Settings').first().json.outputLanguage }} on what they do, who they serve and anything unusual about them.\n- phone and email: only if they appear on the page, normalized (phone with country code if shown). Otherwise leave them empty.\n- Return only the JSON object."
+            },
+            {
+              "content": "={{ ($json.data?.markdown || '').slice(0, 20000) }}"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "options": {
+          "reasoning_effort": "low"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        560,
+        1000
+      ],
+      "id": "680f8755-324e-47bb-915c-e2026cf03bc7",
+      "name": "Summarize with AI",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "Leads"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $('One lead at a time').item.json.row_number }}",
+            "summary": "={{ $json.message.content.summary }}",
+            "phone": "={{ $json.message.content.phone }}",
+            "email": "={{ $json.message.content.email }}",
+            "status": "done",
+            "enriched_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "enriched_at",
+              "displayName": "enriched_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        840,
+        1000
+      ],
+      "id": "4827be99-c610-4978-915f-3010b49272cf",
+      "name": "Save summary"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "Leads"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $('One lead at a time').item.json.row_number }}",
+            "status": "unreachable",
+            "enriched_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "enriched_at",
+              "displayName": "enriched_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        560,
+        1240
+      ],
+      "id": "b03db5f3-e375-48ce-b3dc-26d95c3fab67",
+      "name": "Mark as unreachable"
+    },
+    {
+      "parameters": {
+        "amount": 1
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        1100
+      ],
+      "id": "15fe739b-f958-425f-bf64-e8824430840f",
+      "name": "Pause 1 s"
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every morning": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Get leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get leads": {
+      "main": [
+        [
+          {
+            "node": "Pending with website",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pending with website": {
+      "main": [
+        [
+          {
+            "node": "Max 100 per run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Max 100 per run": {
+      "main": [
+        [
+          {
+            "node": "One lead at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One lead at a time": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Scrape website",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scrape website": {
+      "main": [
+        [
+          {
+            "node": "Summarize with AI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark as unreachable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize with AI": {
+      "main": [
+        [
+          {
+            "node": "Save summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save summary": {
+      "main": [
+        [
+          {
+            "node": "Pause 1 s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark as unreachable": {
+      "main": [
+        [
+          {
+            "node": "Pause 1 s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pause 1 s": {
+      "main": [
+        [
+          {
+            "node": "One lead at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false,
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

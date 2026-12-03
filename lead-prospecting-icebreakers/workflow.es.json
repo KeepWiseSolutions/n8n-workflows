@@ -1,0 +1,608 @@
+{
+  "name": "Keewi · Prospección con icebreakers personalizados",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "# Prospección con icebreakers personalizados\nDe una búsqueda en Google a una lista de leads con datos de contacto y una frase de apertura propia para cada uno.\n\n### Necesitas\n- Cuentas de Apify, Firecrawl y OpenAI\n- Una hoja de Google Sheets con estos encabezados: `title`, `url`, `description`, `search_query`, `fetched_at`, `summary`, `icebreaker`, `contact_firstName`, `contact_lastName`, `contact_email`, `contact_phone`, `contact_address`, `facebook`, `instagram`, `x`, `linkedin`, `tiktok`\n\n### Configúralo en 3 pasos\n1. Conecta Apify, Firecrawl, OpenAI y Google Sheets.\n2. En **Add to lead sheet** elige tu hoja.\n3. Ajusta **Settings** y corre con 5 leads para revisar el tono.\n\n### Mejoras sobre la versión original\n- Búsqueda, país, idioma y oferta configurables.\n- Filtra directorios y repetidos antes de gastar créditos.\n- La IA no inventa datos ni dice cosas falsas sobre ti.\n- Corregido un error en la columna de X/Twitter que rompía la expresión.\n\nUsa los datos según la ley de protección de datos de tu país y revisa cada mensaje antes de enviarlo.\n\n_Idea original de **Nick Saraev**, fundador de LeftClick. Flujo mejorado y documentado por Felipe._\n\n---\nHecho por **Felipe · Keewi** · keewisol.com\n¿Lo quieres funcionando en tu negocio? Escríbeme y lo implementamos juntos.",
+        "width": 520,
+        "height": 980,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -650,
+        70
+      ],
+      "id": "6733ca35-c83e-4600-b80b-c82dc443bb89",
+      "name": "Nota ec0b3c"
+    },
+    {
+      "parameters": {
+        "content": "## 1 · Qué buscas\nEn **Settings** escribes la búsqueda, el país, cuántos leads quieres y qué ofreces.",
+        "width": 500,
+        "height": 420,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -70,
+        70
+      ],
+      "id": "78987799-bc23-4ff6-b175-c2f5f2847fad",
+      "name": "Nota 4680a3"
+    },
+    {
+      "parameters": {
+        "content": "## 2 · Encuentra negocios\nApify trae los resultados de Google. El código descarta directorios, redes sociales y repetidos.",
+        "width": 760,
+        "height": 420,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        490,
+        70
+      ],
+      "id": "35a6768c-b461-4e8a-9d74-14cfb9e6ff80",
+      "name": "Nota f250a3"
+    },
+    {
+      "parameters": {
+        "content": "## 3 · Ficha + frase de apertura\nLee cada sitio y la IA arma la ficha de contacto y una primera línea de correo basada en algo real del negocio. Todo queda en tu hoja para revisarlo antes de escribir.",
+        "width": 1360,
+        "height": 420,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -70,
+        630
+      ],
+      "id": "3f797180-027c-4f12-aa98-5f11dfeac4c6",
+      "name": "Nota c4f0b5"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "id": "aa1da810-8ca4-4f53-bdb2-449e0eb4b573",
+      "name": "Run manually"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "266b5fc3-ed4a-4b47-948b-e4f35b6a851d",
+              "name": "searchQuery",
+              "value": "odontólogos en Medellín",
+              "type": "string"
+            },
+            {
+              "id": "a4e2838a-b9d9-40e8-a43e-48767e40d5f0",
+              "name": "countryCode",
+              "value": "co",
+              "type": "string"
+            },
+            {
+              "id": "6b997ab2-729b-4757-b45b-b2fcb277c13b",
+              "name": "languageCode",
+              "value": "es",
+              "type": "string"
+            },
+            {
+              "id": "0dc64206-e62a-44e8-9f47-c50eb1e4d91d",
+              "name": "maxLeads",
+              "value": 10,
+              "type": "number"
+            },
+            {
+              "id": "01529353-93cc-432d-9c21-23c066ecc908",
+              "name": "whatWeOffer",
+              "value": "automatización de agendamiento y recordatorios",
+              "type": "string"
+            },
+            {
+              "id": "30225690-46e3-4f49-ba1c-e8f7b1c0d0b7",
+              "name": "outputLanguage",
+              "value": "Spanish",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        300
+      ],
+      "id": "084135fb-3d9f-40d9-bbab-62fc9a824e49",
+      "name": "Settings"
+    },
+    {
+      "parameters": {
+        "operation": "Run actor and get dataset",
+        "actorId": {
+          "__rl": true,
+          "value": "nFJndFXA5zjCTuudP",
+          "mode": "list",
+          "cachedResultName": "Google Search Results Scraper (apify/google-search-scraper)"
+        },
+        "customBody": "={\n  \"queries\": \"{{ $json.searchQuery }}\",\n  \"countryCode\": \"{{ $json.countryCode }}\",\n  \"languageCode\": \"{{ $json.languageCode }}\",\n  \"maxPagesPerQuery\": 3,\n  \"resultsPerPage\": 10,\n  \"mobileResults\": false,\n  \"includeUnfilteredResults\": false,\n  \"saveHtml\": false,\n  \"saveHtmlToKeyValueStore\": false\n}",
+        "timeout": {},
+        "authentication": "apifyOAuth2Api"
+      },
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        560,
+        300
+      ],
+      "id": "7929f2ec-d1a3-4478-b4fa-93c3c59392da",
+      "name": "Search Google (Apify)"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "organicResults",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        820,
+        300
+      ],
+      "id": "b67ec534-4c4e-4fba-968f-0763f09fd111",
+      "name": "Split results"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Keep only business websites: no directories, social networks or duplicates.\nconst s = $('Settings').first().json;\nconst skip = ['yelp.', 'facebook.', 'instagram.', 'linkedin.', 'youtube.', 'tripadvisor.', 'yellowpages.', 'google.', 'wikipedia.'];\nconst seen = new Set();\nconst out = [];\nfor (const item of $input.all()) {\n  const r = item.json;\n  if (!r.url) continue;\n  let host;\n  try { host = new URL(r.url).hostname.replace(/^www\\./, ''); } catch (e) { continue; }\n  if (skip.some(d => host.includes(d)) || seen.has(host)) continue;\n  seen.add(host);\n  out.push({ json: { title: r.title || '', url: r.url, description: r.description || '' } });\n}\nreturn out.slice(0, Number(s.maxLeads) || 10);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        300
+      ],
+      "id": "b16e6559-6f3d-4972-b540-47d81aae7959",
+      "name": "Keep business sites"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        0,
+        860
+      ],
+      "id": "ef500ace-6dce-4fdb-b5dc-f424b0e285b5",
+      "name": "One lead at a time"
+    },
+    {
+      "parameters": {
+        "operation": "scrape",
+        "url": "={{ $json.url }}",
+        "scrapeOptions": {
+          "options": {
+            "formats": {
+              "format": [
+                {}
+              ]
+            },
+            "headers": {}
+          }
+        },
+        "requestOptions": {}
+      },
+      "type": "@mendable/n8n-nodes-firecrawl.firecrawl",
+      "typeVersion": 1,
+      "position": [
+        260,
+        860
+      ],
+      "id": "62a74629-e9da-4f3a-828d-b3d436392d94",
+      "name": "Scrape website",
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-5-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-5-MINI"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "You are a careful sales researcher. You only use facts that appear on the page; if something is missing you leave it empty.",
+              "role": "system"
+            },
+            {
+              "content": "=Read this business website and return a JSON object with exactly these keys:\n{\n  \"summary\": \"\",\n  \"icebreaker\": \"\",\n  \"contact_firstName\": \"\",\n  \"contact_lastName\": \"\",\n  \"contact_email\": \"\",\n  \"contact_phone\": \"\",\n  \"contact_address\": \"\",\n  \"facebook\": \"\",\n  \"instagram\": \"\",\n  \"x\": \"\",\n  \"linkedin\": \"\",\n  \"tiktok\": \"\"\n}\n\nRules:\n- Write summary and icebreaker in {{ $('Settings').first().json.outputLanguage }}.\n- summary: 2 or 3 sentences on what they do and what makes them different.\n- icebreaker: one natural opening line for a cold email, 20 words max, that mentions something specific from the page. Greet the contact by first name if you found one. Never claim anything about us that is not true; our service is: {{ $('Settings').first().json.whatWeOffer }}.\n- Contact data and social links: only if they appear on the page. Never guess.\n- Return only the JSON object."
+            },
+            {
+              "content": "={{ ($json.data?.markdown || '').slice(0, 20000) }}"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "options": {
+          "reasoning_effort": "low"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        560,
+        860
+      ],
+      "id": "bf122e04-00c5-478b-b35c-d4101e2f1f98",
+      "name": "Profile + icebreaker",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "Lead database"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "title": "={{ $('One lead at a time').item.json.title }}",
+            "url": "={{ $('One lead at a time').item.json.url }}",
+            "description": "={{ $('One lead at a time').item.json.description }}",
+            "search_query": "={{ $('Settings').first().json.searchQuery }}",
+            "fetched_at": "={{ $now.toISO() }}",
+            "summary": "={{ $json.message.content.summary }}",
+            "icebreaker": "={{ $json.message.content.icebreaker }}",
+            "contact_firstName": "={{ $json.message.content.contact_firstName }}",
+            "contact_lastName": "={{ $json.message.content.contact_lastName }}",
+            "contact_email": "={{ $json.message.content.contact_email }}",
+            "contact_phone": "={{ $json.message.content.contact_phone }}",
+            "contact_address": "={{ $json.message.content.contact_address }}",
+            "facebook": "={{ $json.message.content.facebook }}",
+            "instagram": "={{ $json.message.content.instagram }}",
+            "x": "={{ $json.message.content.x }}",
+            "linkedin": "={{ $json.message.content.linkedin }}",
+            "tiktok": "={{ $json.message.content.tiktok }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "description",
+              "displayName": "description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "search_query",
+              "displayName": "search_query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fetched_at",
+              "displayName": "fetched_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "icebreaker",
+              "displayName": "icebreaker",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "contact_firstName",
+              "displayName": "contact_firstName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "contact_lastName",
+              "displayName": "contact_lastName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "contact_email",
+              "displayName": "contact_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "contact_phone",
+              "displayName": "contact_phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "contact_address",
+              "displayName": "contact_address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "facebook",
+              "displayName": "facebook",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "instagram",
+              "displayName": "instagram",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "x",
+              "displayName": "x",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "linkedin",
+              "displayName": "linkedin",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tiktok",
+              "displayName": "tiktok",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        840,
+        860
+      ],
+      "id": "f3c99c52-015f-460d-a085-dd597f8d8316",
+      "name": "Add to lead sheet"
+    },
+    {
+      "parameters": {
+        "amount": 1
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        860
+      ],
+      "id": "c77cb4d4-5e86-4663-bf8d-d950dd927cba",
+      "name": "Pause 1 s"
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Search Google (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Google (Apify)": {
+      "main": [
+        [
+          {
+            "node": "Split results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split results": {
+      "main": [
+        [
+          {
+            "node": "Keep business sites",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep business sites": {
+      "main": [
+        [
+          {
+            "node": "One lead at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One lead at a time": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Scrape website",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scrape website": {
+      "main": [
+        [
+          {
+            "node": "Profile + icebreaker",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "One lead at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Profile + icebreaker": {
+      "main": [
+        [
+          {
+            "node": "Add to lead sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add to lead sheet": {
+      "main": [
+        [
+          {
+            "node": "Pause 1 s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pause 1 s": {
+      "main": [
+        [
+          {
+            "node": "One lead at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false,
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

@@ -1,0 +1,369 @@
+{
+  "name": "Keewi · Onboarding de clientes con ClickUp",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "# Onboarding de clientes con ClickUp\nCada reserva crea la ficha del cliente y avisa al equipo. Cuando cierras el trato, el cliente recibe la bienvenida sin que nadie la escriba.\n\n### Necesitas\n- Cal.com (u otra agenda con webhooks)\n- ClickUp con una lista de clientes y dos campos personalizados: Email y Meeting link\n- Slack y Gmail\n\n### Configúralo en 4 pasos\n1. Copia la URL de **New booking** en los webhooks de Cal.com.\n2. Conecta ClickUp, Slack y Gmail, y elige tu lista y tu canal.\n3. Reemplaza `YOUR_EMAIL_FIELD_ID` y `YOUR_MEETING_FIELD_ID` por los IDs de tus campos.\n4. Cambia el enlace de agenda en **Send welcome email**.\n\n### Mejoras sobre la versión original\n- La búsqueda usa el correo real de quien reserva (antes era un correo fijo).\n- La bienvenida sale solo al ganar el trato, no con cualquier cambio de estado.\n- El correo encuentra el campo Email por nombre, no por posición.\n- La fecha de la tarea es la de la cita.\n\n_Idea original de **Nick Saraev**, fundador de LeftClick. Flujo mejorado y documentado por Felipe._\n\n---\nHecho por **Felipe · Keewi** · keewisol.com\n¿Lo quieres funcionando en tu negocio? Escríbeme y lo implementamos juntos.",
+        "width": 520,
+        "height": 920,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -650,
+        70
+      ],
+      "id": "18adf78b-d09e-4c12-a6f2-7de93a6d4551",
+      "name": "Nota 4965f0"
+    },
+    {
+      "parameters": {
+        "content": "## 1 · Llega una reserva\nCal.com avisa de la cita. Busca el correo del cliente en ClickUp para no crear fichas duplicadas.",
+        "width": 760,
+        "height": 420,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -70,
+        70
+      ],
+      "id": "92e1cae1-f406-4e2c-a440-6c0c59e17bec",
+      "name": "Nota 7f571e"
+    },
+    {
+      "parameters": {
+        "content": "## 2 · Ficha + aviso\nCrea la tarea del cliente con correo, enlace de la reunión y fecha, y avisa al equipo comercial en Slack.",
+        "width": 500,
+        "height": 420,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        750,
+        70
+      ],
+      "id": "63ef16ff-aeb8-4f7a-94b7-1e94a10c3016",
+      "name": "Nota 0efe05"
+    },
+    {
+      "parameters": {
+        "content": "## 3 · Bienvenida al cerrar\nCuando la tarea pasa a **won**, envía el correo de bienvenida con el enlace para agendar el arranque. Cambia el nombre del estado si en tu ClickUp se llama distinto.",
+        "width": 1020,
+        "height": 420,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -70,
+        570
+      ],
+      "id": "44187eb0-25e4-4f05-8916-d6ec0f30824d",
+      "name": "Nota b88c71"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "new-booking",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        300
+      ],
+      "id": "ac90f2de-b457-400d-800f-b769c672351f",
+      "name": "New booking"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "getAll",
+        "team": "",
+        "space": "",
+        "folder": "",
+        "list": "",
+        "filters": {
+          "customFieldsUi": {
+            "customFieldsValues": [
+              {
+                "fieldId": "YOUR_EMAIL_FIELD_ID",
+                "value": "={{ $('New booking').item.json.body.payload.attendees[0].email }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.clickUp",
+      "typeVersion": 1,
+      "position": [
+        260,
+        300
+      ],
+      "id": "eb73b8d8-8b9c-471b-923f-5627d2b08606",
+      "name": "Find client in ClickUp",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "13319ea8-2b5c-4241-babb-572a8370ffe2",
+              "leftValue": "={{ $json }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        520,
+        300
+      ],
+      "id": "19efdc3c-770f-4844-bdef-f95557d2ba63",
+      "name": "Is it a new client?"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "team": "",
+        "space": "",
+        "folder": "",
+        "list": "",
+        "name": "={{ $('New booking').item.json.body.payload.attendees[0].name }}",
+        "additionalFields": {
+          "customFieldsJson": "=[\n  { \"id\": \"YOUR_EMAIL_FIELD_ID\", \"value\": \"{{ $('New booking').item.json.body.payload.attendees[0].email }}\" },\n  { \"id\": \"YOUR_MEETING_FIELD_ID\", \"value\": \"{{ $('New booking').item.json.body.payload.metadata.videoCallUrl }}\" }\n]",
+          "dueDate": "={{ $('New booking').item.json.body.payload.startTime }}",
+          "status": "meeting booked"
+        }
+      },
+      "type": "n8n-nodes-base.clickUp",
+      "typeVersion": 1,
+      "position": [
+        820,
+        300
+      ],
+      "id": "112ae8d8-b69f-4a60-a725-2294f7b72f3b",
+      "name": "Create client task"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "sales"
+        },
+        "text": "=:calendar: *{{ $('New booking').item.json.body.payload.attendees[0].name }}* agendó *{{ $('New booking').item.json.body.payload.title }}* para {{ DateTime.fromISO($('New booking').item.json.body.payload.startTime).toFormat('dd LLL, HH:mm') }}.\nFicha en ClickUp: https://app.clickup.com/t/{{ $json.id }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1080,
+        300
+      ],
+      "id": "41b13556-a9dd-45e7-951d-d7658f4123fc",
+      "name": "Notify sales on Slack"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "team": "",
+        "events": [
+          "taskStatusUpdated"
+        ],
+        "filters": {
+          "folderId": ""
+        }
+      },
+      "type": "n8n-nodes-base.clickUpTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        800
+      ],
+      "id": "6ea264a6-381d-4ed2-b7ef-4c02db5b04ae",
+      "name": "Task status changed"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "695333e2-d949-4e89-8441-39c58606e63b",
+              "leftValue": "={{ $json.history_items?.[0]?.after?.status }}",
+              "rightValue": "won",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        260,
+        800
+      ],
+      "id": "fe611a2b-0dbb-4fed-99ed-0a53dc691e59",
+      "name": "Only when the deal is won"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "get",
+        "id": "={{ $json.task_id }}"
+      },
+      "type": "n8n-nodes-base.clickUp",
+      "typeVersion": 1,
+      "position": [
+        520,
+        800
+      ],
+      "id": "76e557a1-9a87-4615-aa89-818131b27576",
+      "name": "Get client task"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.custom_fields.find(f => f.name === 'Email')?.value }}",
+        "subject": "=Bienvenido, {{ $json.name }}: estos son tus siguientes pasos",
+        "emailType": "text",
+        "message": "=Hola, {{ $json.name }}:\n\nGracias por confiar en nosotros. Ya está todo listo para empezar.\n\nEl siguiente paso es agendar la reunión de arranque. Ahí revisamos tu proceso actual y te mostramos cómo vas a seguir el avance del proyecto:\nhttps://cal.com/TU-USUARIO/arranque\n\nUn saludo,\nTu equipo",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        780,
+        800
+      ],
+      "id": "12b81edc-65b6-47c7-9f0b-a5d73b84c5f9",
+      "name": "Send welcome email"
+    }
+  ],
+  "connections": {
+    "New booking": {
+      "main": [
+        [
+          {
+            "node": "Find client in ClickUp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find client in ClickUp": {
+      "main": [
+        [
+          {
+            "node": "Is it a new client?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it a new client?": {
+      "main": [
+        [
+          {
+            "node": "Create client task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create client task": {
+      "main": [
+        [
+          {
+            "node": "Notify sales on Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Task status changed": {
+      "main": [
+        [
+          {
+            "node": "Only when the deal is won",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only when the deal is won": {
+      "main": [
+        [
+          {
+            "node": "Get client task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get client task": {
+      "main": [
+        [
+          {
+            "node": "Send welcome email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false,
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

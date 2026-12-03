@@ -1,0 +1,491 @@
+{
+  "name": "Keewi · Lead capture to GoHighLevel without duplicates",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "# Lead capture to GoHighLevel\nEveryone who fills in your website form lands in your CRM, with no duplicates, tagged, and with an alert to your team.\n\n### You need\n- A GoHighLevel sub-account\n- Slack\n- A web form that sends `name`, `email` and `phone`\n\n### Set it up in 4 steps\n1. Connect your GoHighLevel (OAuth) and Slack credentials.\n2. In **Search Existing Contact**, enter your sub-account Location ID.\n3. Pick the Slack channels in both alert nodes.\n4. Paste the webhook production URL into your form and activate the workflow.\n\nChange the `new-lead` tag in **Apply Tag** if your sequences use a different one.\n\n---\nBuilt by **Felipe · Keewi** · keewisol.com\nWant it running in your business? Get in touch and we will set it up together.",
+        "width": 460,
+        "height": 800,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -590,
+        -50
+      ],
+      "id": "55d63bd5-bf88-4bc4-aac1-615a16118ba5",
+      "name": "Nota 0810d2"
+    },
+    {
+      "parameters": {
+        "content": "## 1 · Receive and validate\nYour website form sends name, email and phone to this webhook.\nIf name or email is missing, it alerts Slack and creates nothing.",
+        "width": 500,
+        "height": 800,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -70,
+        -50
+      ],
+      "id": "5db6f747-d017-40a9-8697-0185c4712416",
+      "name": "Nota 0339b2"
+    },
+    {
+      "parameters": {
+        "content": "## 2 · No duplicates\nLooks up the contact in GoHighLevel by email or phone.\nUpdates it if it exists, creates it if it does not.",
+        "width": 760,
+        "height": 800,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        490,
+        -50
+      ],
+      "id": "d7f2db30-22eb-4c80-a83e-705609c346b2",
+      "name": "Nota ecafb7"
+    },
+    {
+      "parameters": {
+        "content": "## 3 · Tag and notify\nAdds the new-lead tag so your GoHighLevel sequences start, and alerts the team on Slack.",
+        "width": 500,
+        "height": 800,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1310,
+        -50
+      ],
+      "id": "724d9de1-3a73-4880-81e0-356e53a88045",
+      "name": "Nota 3bec0a"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-form",
+        "options": {}
+      },
+      "id": "bb95936b-9f2d-41be-a820-a35b15a4b963",
+      "name": "Lead Form Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "email-present",
+              "leftValue": "={{ $json.body.email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "name-present",
+              "leftValue": "={{ $json.body.name }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "354a5637-cc7b-4490-8d92-ed8238d6bf7c",
+      "name": "Validate Required Fields",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        260,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://services.leadconnectorhq.com/contacts/search/duplicate",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "highLevelOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "locationId",
+              "value": "<__PLACEHOLDER_VALUE__GoHighLevel Location (sub-account) ID__>"
+            },
+            {
+              "name": "email",
+              "value": "={{ $('Lead Form Webhook').item.json.body.email }}"
+            },
+            {
+              "name": "number",
+              "value": "={{ $('Lead Form Webhook').item.json.body.phone || '' }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "abff079f-a4ea-4d34-ae12-40e453a7148b",
+      "name": "Search Existing Contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        560,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "has-contact",
+              "leftValue": "={{ $json.contact?.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "f77113d5-6cec-42ed-b606-c9419319fd06",
+      "name": "Contact Exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        820,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Select channel for incomplete submission alerts"
+        },
+        "text": "=:warning: *Incomplete lead submission* (missing name or email)\n*Name:* {{ $json.body.name || '(missing)' }}\n*Email:* {{ $json.body.email || '(missing)' }}\n*Phone:* {{ $json.body.phone || '(missing)' }}",
+        "otherOptions": {}
+      },
+      "id": "33bbe4d3-67a6-4a61-b6f7-9fc7e92e3a35",
+      "name": "Notify Incomplete Submission",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        260,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://services.leadconnectorhq.com/contacts/{{ $json.contact.id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "highLevelOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "name",
+              "value": "={{ $('Lead Form Webhook').item.json.body.name }}"
+            },
+            {
+              "name": "email",
+              "value": "={{ $('Lead Form Webhook').item.json.body.email }}"
+            },
+            {
+              "name": "phone",
+              "value": "={{ $('Lead Form Webhook').item.json.body.phone || '' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c2071821-2c2d-4cc3-819b-6f7ca8f2b6f3",
+      "name": "Update Contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1080,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://services.leadconnectorhq.com/contacts/{{ $json.contact.id }}/tags",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "highLevelOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{ \"tags\": [\"new-lead\"] }",
+        "options": {}
+      },
+      "id": "5474de8d-babf-49da-8e82-e276548aaecd",
+      "name": "Apply Tag",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1380,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://services.leadconnectorhq.com/contacts/",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "highLevelOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "name",
+              "value": "={{ $('Lead Form Webhook').item.json.body.name }}"
+            },
+            {
+              "name": "email",
+              "value": "={{ $('Lead Form Webhook').item.json.body.email }}"
+            },
+            {
+              "name": "phone",
+              "value": "={{ $('Lead Form Webhook').item.json.body.phone || '' }}"
+            },
+            {
+              "name": "locationId",
+              "value": "<__PLACEHOLDER_VALUE__GoHighLevel Location (sub-account) ID__>"
+            },
+            {
+              "name": "source",
+              "value": "Lead Capture Form"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "700d25a3-b6a2-4fc7-abc9-1d9d06e70aa4",
+      "name": "Create Contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1080,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Select channel for new lead alerts"
+        },
+        "text": "=:tada: *New lead arrived*\n*Name:* {{ $('Lead Form Webhook').item.json.body.name }}\n*Email:* {{ $('Lead Form Webhook').item.json.body.email }}\n*Phone:* {{ $('Lead Form Webhook').item.json.body.phone || 'n/a' }}\nSynced to GoHighLevel and tagged new-lead",
+        "otherOptions": {}
+      },
+      "id": "e8fdc792-1448-4244-bb08-1495dfd93ee9",
+      "name": "Notify Team",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1640,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Lead Form Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate Required Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Required Fields": {
+      "main": [
+        [
+          {
+            "node": "Search Existing Contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notify Incomplete Submission",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Existing Contact": {
+      "main": [
+        [
+          {
+            "node": "Contact Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contact Exists?": {
+      "main": [
+        [
+          {
+            "node": "Update Contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Contact": {
+      "main": [
+        [
+          {
+            "node": "Apply Tag",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply Tag": {
+      "main": [
+        [
+          {
+            "node": "Notify Team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Contact": {
+      "main": [
+        [
+          {
+            "node": "Apply Tag",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false,
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

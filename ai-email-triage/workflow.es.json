@@ -1,0 +1,869 @@
+{
+  "name": "Keewi · Correo clasificado y respondido con IA (con revisión humana)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "# Correo clasificado y respondido con IA\nTu bandeja se ordena sola: la IA responde lo rutinario, deja en borrador lo delicado y te avisa de ventas y urgencias.\n\n### Necesitas\n- Gmail\n- Una clave de OpenAI\n- Google Sheets (registro), Slack (avisos) y Airtable (contactos)\n\n### Configúralo en 4 pasos\n1. Conecta tus credenciales de Gmail, OpenAI, Google Sheets, Slack y Airtable.\n2. En **Draft Reply** reemplaza el bloque FAQ por las preguntas frecuentes reales de tu negocio.\n3. Elige la hoja de registro, el canal de Slack y la tabla de contactos.\n4. Pruébalo con unos correos de ejemplo y luego actívalo.\n\nLa IA nunca inventa precios, fechas ni políticas: si no está en tus preguntas frecuentes, lo revisa una persona.\n\n---\nHecho por **Felipe · Keewi** · keewisol.com\n¿Lo quieres funcionando en tu negocio? Escríbeme y lo implementamos juntos.",
+        "width": 460,
+        "height": 660,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -590,
+        -150
+      ],
+      "id": "aa3d58ef-b9a6-4932-8bc6-c31b8bc0c72a",
+      "name": "Nota fb8238"
+    },
+    {
+      "parameters": {
+        "content": "## 1 · Lee y clasifica\nCada correo nuevo se clasifica como soporte, venta, factura o spam, y se marca si es urgente.\nEl spam solo se marca como leído.",
+        "width": 1020,
+        "height": 660,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -70,
+        -150
+      ],
+      "id": "5a8b3a47-5eb3-4146-91c1-7dbc4f8388e6",
+      "name": "Nota f74c0d"
+    },
+    {
+      "parameters": {
+        "content": "## 2 · Responde o deja borrador\nLa IA redacta usando SOLO tus preguntas frecuentes.\nSi es rutina, responde. Si toca reembolsos, quejas, temas legales o no está en las preguntas frecuentes, deja un borrador para que lo revise una persona.",
+        "width": 760,
+        "height": 660,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1010,
+        -150
+      ],
+      "id": "b9834dc4-4783-41a4-bb20-4303d628c7bd",
+      "name": "Nota f41813"
+    },
+    {
+      "parameters": {
+        "content": "## 3 · Registra y avisa\nGuarda cada conversación en Google Sheets. Si es una venta o algo urgente, avisa en Slack y guarda el contacto en Airtable.",
+        "width": 1280,
+        "height": 660,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1830,
+        -150
+      ],
+      "id": "c11a39c9-a2fd-41df-a447-e1c4b7960155",
+      "name": "Nota 2e8712"
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "q": "in:inbox",
+          "readStatus": "unread"
+        },
+        "options": {}
+      },
+      "id": "0407c7ef-1454-47eb-b102-09067e5b879b",
+      "name": "New Email",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1",
+              "name": "messageId",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "threadId",
+              "value": "={{ $json.threadId }}",
+              "type": "string"
+            },
+            {
+              "id": "f3",
+              "name": "senderEmail",
+              "value": "={{ $json.from?.value?.[0]?.address ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "f4",
+              "name": "senderName",
+              "value": "={{ $json.from?.value?.[0]?.name ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "f5",
+              "name": "subject",
+              "value": "={{ $json.subject ?? \"(no subject)\" }}",
+              "type": "string"
+            },
+            {
+              "id": "f6",
+              "name": "body",
+              "value": "={{ ($json.text ?? \"\").slice(0, 6000) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f9e1628c-8b65-4db2-bfd8-5f179a2ac600",
+      "name": "Extract Email Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        260,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5.4-mini",
+          "cachedResultName": "GPT-5.4-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You classify incoming business emails. Categories: support (customer needs help with a product/service), sales_lead (prospect interested in buying, pricing, demo, partnership), invoice (billing, invoices, payments, receipts), spam (unsolicited marketing, phishing, irrelevant). Set urgent=true only if the sender expresses urgency, an outage, a deadline, or a serious problem. Give a one-sentence reason."
+            },
+            {
+              "content": "=From: {{ $json.senderName }} <{{ $json.senderEmail }}>\nSubject: {{ $json.subject }}\n\n{{ $json.body }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "textFormat": {
+            "textOptions": {
+              "type": "json_schema",
+              "name": "email_classification",
+              "schema": "{\"type\": \"object\", \"properties\": {\"category\": {\"type\": \"string\", \"enum\": [\"support\", \"sales_lead\", \"invoice\", \"spam\"]}, \"urgent\": {\"type\": \"boolean\"}, \"reason\": {\"type\": \"string\"}}, \"required\": [\"category\", \"urgent\", \"reason\"], \"additionalProperties\": false}",
+              "strict": true
+            }
+          }
+        }
+      },
+      "id": "e46dbbab-5e77-41a4-a742-10c8dc5c58b0",
+      "name": "Classify Email",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        520,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output[0].content[0].text.category }}",
+                    "rightValue": "support",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Support"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output[0].content[0].text.category }}",
+                    "rightValue": "sales_lead",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Sales Lead"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output[0].content[0].text.category }}",
+                    "rightValue": "invoice",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Invoice"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output[0].content[0].text.category }}",
+                    "rightValue": "spam",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Spam"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "589a9af3-5441-49a0-9f61-357588d56cc5",
+      "name": "Route by Category",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        780,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5.4-mini",
+          "cachedResultName": "GPT-5.4-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You write friendly, concise, professional email replies on behalf of our company. Use ONLY the FAQ below for facts; never invent prices, dates, policies or commitments. Write plain text only, no subject line, and sign off as \"The Team\".\n\nSet needs_review=true if: the FAQ does not fully answer the question, the email mentions refunds, legal issues, complaints, cancellations, specific invoice amounts or disputes, the sender is upset, or the request is urgent. Otherwise needs_review=false (routine). Explain briefly in review_reason.\n\n=== FAQ (replace this section with your own FAQ content) ===\nQ: What are your support hours?\nA: Monday to Friday, 9am to 6pm.\nQ: How do I reset my password?\nA: Use the \"Forgot password\" link on the login page.\nQ: How can I get pricing or a demo?\nA: Reply with your company size and needs and our sales team will follow up within one business day.\nQ: Where can I find my invoices?\nA: Invoices are emailed monthly and available in your account under Billing.\n=== END FAQ ==="
+            },
+            {
+              "content": "=Category: {{ $json.output[0].content[0].text.category }}\nUrgent: {{ $json.output[0].content[0].text.urgent }}\n\nFrom: {{ $(\"Extract Email Fields\").item.json.senderName }} <{{ $(\"Extract Email Fields\").item.json.senderEmail }}>\nSubject: {{ $(\"Extract Email Fields\").item.json.subject }}\n\n{{ $(\"Extract Email Fields\").item.json.body }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "textFormat": {
+            "textOptions": {
+              "type": "json_schema",
+              "name": "email_reply",
+              "schema": "{\"type\": \"object\", \"properties\": {\"reply_body\": {\"type\": \"string\"}, \"needs_review\": {\"type\": \"boolean\"}, \"review_reason\": {\"type\": \"string\"}}, \"required\": [\"reply_body\", \"needs_review\", \"review_reason\"], \"additionalProperties\": false}",
+              "strict": true
+            }
+          }
+        }
+      },
+      "id": "782a58f5-3ae8-4e98-a5e9-d5541a9dae04",
+      "name": "Draft Reply",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        1080,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "markAsRead",
+        "messageId": "={{ $(\"Extract Email Fields\").item.json.messageId }}"
+      },
+      "id": "00b869e0-4a81-4852-8cc0-00dfe916bb9d",
+      "name": "Mark as Read",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2940,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.output[0].content[0].text.needs_review }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "0b76ff1e-d6f2-4fc4-8ac1-51f0ed0344d4",
+      "name": "Is Routine?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1340,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $(\"Extract Email Fields\").item.json.senderEmail }}",
+        "subject": "=Re: {{ $(\"Extract Email Fields\").item.json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.output[0].content[0].text.reply_body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "ffe9dec0-3869-4264-a1df-8c404b8237c8",
+      "name": "Send Reply",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1600,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Select email log spreadsheet"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ $now.toISO() }}",
+            "Sender Email": "={{ $(\"Extract Email Fields\").item.json.senderEmail }}",
+            "Sender Name": "={{ $(\"Extract Email Fields\").item.json.senderName }}",
+            "Subject": "={{ $(\"Extract Email Fields\").item.json.subject }}",
+            "Category": "={{ $(\"Classify Email\").item.json.output[0].content[0].text.category }}",
+            "Urgent": "={{ $(\"Classify Email\").item.json.output[0].content[0].text.urgent }}",
+            "Reply": "={{ $(\"Draft Reply\").item.json.output[0].content[0].text.reply_body }}",
+            "Status": "={{ $(\"Draft Reply\").item.json.output[0].content[0].text.needs_review ? \"Draft saved for review\" : \"Sent automatically\" }}"
+          },
+          "schema": [
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sender Email",
+              "displayName": "Sender Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sender Name",
+              "displayName": "Sender Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Subject",
+              "displayName": "Subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Category",
+              "displayName": "Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Urgent",
+              "displayName": "Urgent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Reply",
+              "displayName": "Reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "de5b2a01-e7c0-42d5-bf94-e7e4823cf0a8",
+      "name": "Log Conversation",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1900,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "=Re: {{ $(\"Extract Email Fields\").item.json.subject }}",
+        "message": "={{ $json.output[0].content[0].text.reply_body }}",
+        "options": {
+          "threadId": "={{ $(\"Extract Email Fields\").item.json.threadId }}",
+          "sendTo": "={{ $(\"Extract Email Fields\").item.json.senderEmail }}"
+        }
+      },
+      "id": "f1817a81-895a-4658-872d-7f83263bcdee",
+      "name": "Save Draft for Review",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1600,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $(\"Classify Email\").item.json.output[0].content[0].text.category }}",
+              "rightValue": "sales_lead",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "id": "229150c3-7af4-4ec9-a918-564e5521c83f"
+            },
+            {
+              "leftValue": "={{ $(\"Classify Email\").item.json.output[0].content[0].text.urgent }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "id": "8e4574c8-291e-441b-bc23-1311d898b64a"
+            }
+          ],
+          "combinator": "or"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "c3622bf8-5c89-459b-82d3-8562bf3a9fa1",
+      "name": "Lead or Urgent?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2160,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Select team channel"
+        },
+        "text": "={{ $(\"Classify Email\").item.json.output[0].content[0].text.urgent ? \":rotating_light: Urgent\" : \":moneybag: New lead\" }} email ({{ $(\"Classify Email\").item.json.output[0].content[0].text.category }})\n*From:* {{ $(\"Extract Email Fields\").item.json.senderName }} <{{ $(\"Extract Email Fields\").item.json.senderEmail }}>\n*Subject:* {{ $(\"Extract Email Fields\").item.json.subject }}\n*Why:* {{ $(\"Classify Email\").item.json.output[0].content[0].text.reason }}\n*Reply status:* {{ $(\"Draft Reply\").item.json.output[0].content[0].text.needs_review ? \"Draft waiting for review\" : \"Auto-reply sent\" }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "16a29706-79ba-43a7-8f88-b27cc27e6535",
+      "name": "Notify Team",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        2420,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "operation": "upsert",
+        "base": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Select CRM base"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Select Contacts table"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "Email"
+          ],
+          "value": {
+            "Email": "={{ $(\"Extract Email Fields\").item.json.senderEmail }}",
+            "Name": "={{ $(\"Extract Email Fields\").item.json.senderName }}",
+            "Last Category": "={{ $(\"Classify Email\").item.json.output[0].content[0].text.category }}",
+            "Last Subject": "={{ $(\"Extract Email Fields\").item.json.subject }}",
+            "Last Contacted": "={{ $now.toISO() }}"
+          },
+          "schema": [
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Last Category",
+              "displayName": "Last Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Last Subject",
+              "displayName": "Last Subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Last Contacted",
+              "displayName": "Last Contacted",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "a01f088b-8af6-470d-874d-bb5d4b80aa63",
+      "name": "Upsert Contact",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        2680,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "New Email": {
+      "main": [
+        [
+          {
+            "node": "Extract Email Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Email Fields": {
+      "main": [
+        [
+          {
+            "node": "Classify Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Email": {
+      "main": [
+        [
+          {
+            "node": "Route by Category",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Category": {
+      "main": [
+        [
+          {
+            "node": "Draft Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Draft Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Draft Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark as Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft Reply": {
+      "main": [
+        [
+          {
+            "node": "Is Routine?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Routine?": {
+      "main": [
+        [
+          {
+            "node": "Send Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save Draft for Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Reply": {
+      "main": [
+        [
+          {
+            "node": "Log Conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Conversation": {
+      "main": [
+        [
+          {
+            "node": "Lead or Urgent?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Draft for Review": {
+      "main": [
+        [
+          {
+            "node": "Log Conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead or Urgent?": {
+      "main": [
+        [
+          {
+            "node": "Notify Team",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Upsert Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Team": {
+      "main": [
+        [
+          {
+            "node": "Upsert Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Contact": {
+      "main": [
+        [
+          {
+            "node": "Mark as Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false,
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

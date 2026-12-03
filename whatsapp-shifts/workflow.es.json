@@ -1,0 +1,950 @@
+{
+  "name": "Keewi · Turnos por WhatsApp: recordatorio diario y respuestas con IA",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "# Turnos por WhatsApp\nRecordatorios automáticos y confirmaciones por WhatsApp, con el estado de cada turno siempre al día en Google Sheets. Sirve para turnos de equipo o, con pocos cambios, para citas de pacientes y clientes.\n\n### Necesitas\n- WhatsApp Business Cloud API (Meta)\n- Google Sheets con una hoja **Shifts**: `Shift ID`, `Employee Name`, `Phone`, `Shift Start`, `Status`\n- Una clave de OpenAI\n\n### Configúralo en 4 pasos\n1. Conecta WhatsApp, Google Sheets y OpenAI.\n2. Pon el Phone Number ID de tu WhatsApp Business en **Send Reminder** y **Send WhatsApp Reply**.\n3. Elige tu hoja de turnos en los nodos de Google Sheets.\n4. Configura la URL del webhook en Meta y activa el flujo.\n\nRevisa los textos de los mensajes y tradúcelos al idioma de tu equipo.\n\n---\nHecho por **Felipe · Keewi** · keewisol.com\n¿Lo quieres funcionando en tu negocio? Escríbeme y lo implementamos juntos.",
+        "width": 480,
+        "height": 1340,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -610,
+        -230
+      ],
+      "id": "3952fb09-ddbf-400d-8998-5b517d9a1e33",
+      "name": "Nota 3cae9e"
+    },
+    {
+      "parameters": {
+        "content": "## 1 · Recordatorio diario\nTodos los días a las 8 a. m. lee la hoja de turnos y escribe por WhatsApp a cada persona con turno en las próximas 24 horas.",
+        "width": 1020,
+        "height": 420,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -70,
+        -230
+      ],
+      "id": "99425533-288b-4379-b7d3-aa3d9ba8fe34",
+      "name": "Nota d2036e"
+    },
+    {
+      "parameters": {
+        "content": "## 2 · Encuentra el próximo turno\nCuando alguien responde, busca su número en la hoja y toma su siguiente turno pendiente.",
+        "width": 1540,
+        "height": 820,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -70,
+        290
+      ],
+      "id": "a76bdaec-1f90-451c-9a66-049139588dbf",
+      "name": "Nota f1eb90"
+    },
+    {
+      "parameters": {
+        "content": "## 3 · Entiende y responde\nLa IA identifica si la persona confirma, pide un cambio o cancela. Actualiza el estado en la hoja y le contesta por WhatsApp.",
+        "width": 1020,
+        "height": 820,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1530,
+        290
+      ],
+      "id": "bf000c34-6cb8-4af8-9517-b21b190c7e8c",
+      "name": "Nota 7adeb2"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "whatsapp-shifts",
+        "options": {}
+      },
+      "id": "332493d9-d189-4d6f-9b6e-69e7c080f57b",
+      "name": "WhatsApp Incoming Message",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "phone",
+              "name": "phone",
+              "type": "string",
+              "value": "={{ $json.body.entry[0].changes[0].value.messages[0].from }}"
+            },
+            {
+              "id": "message",
+              "name": "message",
+              "type": "string",
+              "value": "={{ $json.body.entry[0].changes[0].value.messages[0].text.body }}"
+            },
+            {
+              "id": "name",
+              "name": "name",
+              "type": "string",
+              "value": "={{ $json.body.entry[0].changes[0].value.contacts?.[0]?.profile?.name ?? \"\" }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f413d164-e2cd-4485-9bf2-e78e97b6d696",
+      "name": "Extract Message Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Select the shifts spreadsheet"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Shifts"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Phone",
+              "lookupValue": "={{ $json.phone }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "565c0de9-b021-4efa-bf1f-cd8534a8df5e",
+      "name": "Find Employee Shifts",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        520,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ String($json['Shift Start'] ?? '').toDateTime() > $now }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "leftValue": "={{ $json.Status ?? '' }}",
+              "rightValue": "Cancelled",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "59d2410f-ea71-49da-8934-e76b8614a274",
+      "name": "Keep Upcoming Shifts",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        780,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "type": "code",
+        "code": "return new Date(a.json['Shift Start']).getTime() - new Date(b.json['Shift Start']).getTime();"
+      },
+      "id": "c9d9d71e-0cc2-44af-856d-43f828ed7907",
+      "name": "Sort by Shift Start",
+      "type": "n8n-nodes-base.sort",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        720
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "f1284bec-ba3f-43e4-a6ff-6f7dad4f1f58",
+      "name": "Select Next Shift",
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini",
+          "cachedResultName": "GPT-5-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You classify WhatsApp messages from employees about their work shifts. Reply with EXACTLY one of these labels and nothing else (lowercase, no punctuation):\nconfirm shift\nrequest change\ncancel shift\n\nRules:\n- \"confirm shift\": the employee confirms or agrees to attend their shift (e.g. \"yes\", \"I will be there\", \"confirmo\").\n- \"request change\": the employee asks to move, swap, or modify the shift time/date.\n- \"cancel shift\": the employee says they cannot attend or want to cancel.\nMessages may be in English or Spanish. If unsure, choose the closest label."
+            },
+            {
+              "content": "={{ $('Extract Message Data').item.json.message }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "maxTokens": 500,
+          "reasoning": {
+            "reasoningOptions": {
+              "effort": "low",
+              "summary": "none"
+            }
+          }
+        }
+      },
+      "id": "8e49183f-1181-413b-8e25-6ef59b29f3dc",
+      "name": "Classify Intent",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        1600,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ String($json.output[0].content[0].text).trim().toLowerCase() }}",
+                    "rightValue": "confirm shift",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Confirm Shift"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ String($json.output[0].content[0].text).trim().toLowerCase() }}",
+                    "rightValue": "request change",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Request Change"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ String($json.output[0].content[0].text).trim().toLowerCase() }}",
+                    "rightValue": "cancel shift",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Cancel Shift"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d5940d55-2a93-477f-92a0-9711c5a84ddd",
+      "name": "Route by Intent",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1860,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Select the shifts spreadsheet"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Shifts"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Shift ID": "={{ $('Select Next Shift').item.json['Shift ID'] }}",
+            "Status": "Confirmed",
+            "Last Message": "={{ $('Extract Message Data').item.json.message }}",
+            "Updated At": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "Shift ID"
+          ],
+          "schema": [
+            {
+              "id": "Shift ID",
+              "displayName": "Shift ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Employee Name",
+              "displayName": "Employee Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Shift Start",
+              "displayName": "Shift Start",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Last Message",
+              "displayName": "Last Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Updated At",
+              "displayName": "Updated At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fb9bc989-45ce-4577-a155-a61a0681c77a",
+      "name": "Mark Shift Confirmed",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2120,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "<__PLACEHOLDER_VALUE__WhatsApp Business phone number ID (sender)__>",
+        "recipientPhoneNumber": "={{ $('Extract Message Data').item.json.phone }}",
+        "textBody": "={{ ({ \"Confirmed\": \"Thanks! Your shift is confirmed. See you there.\", \"Change Requested\": \"Got it. We registered your shift change request and a supervisor will contact you soon.\", \"Cancelled\": \"Your shift has been cancelled. Thanks for letting us know.\" })[$json.Status] ?? \"Thanks, we received your message.\" }}",
+        "additionalFields": {}
+      },
+      "id": "3b7d3bd3-695f-43ff-b687-7e5422db292c",
+      "name": "Send WhatsApp Reply",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        2380,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Select the shifts spreadsheet"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Shifts"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Shift ID": "={{ $('Select Next Shift').item.json['Shift ID'] }}",
+            "Status": "Change Requested",
+            "Last Message": "={{ $('Extract Message Data').item.json.message }}",
+            "Updated At": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "Shift ID"
+          ],
+          "schema": [
+            {
+              "id": "Shift ID",
+              "displayName": "Shift ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Employee Name",
+              "displayName": "Employee Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Shift Start",
+              "displayName": "Shift Start",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Last Message",
+              "displayName": "Last Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Updated At",
+              "displayName": "Updated At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1b692b6a-0418-4d8e-b668-678e8c5b3f70",
+      "name": "Mark Change Requested",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2120,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Select the shifts spreadsheet"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Shifts"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Shift ID": "={{ $('Select Next Shift').item.json['Shift ID'] }}",
+            "Status": "Cancelled",
+            "Last Message": "={{ $('Extract Message Data').item.json.message }}",
+            "Updated At": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "Shift ID"
+          ],
+          "schema": [
+            {
+              "id": "Shift ID",
+              "displayName": "Shift ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Employee Name",
+              "displayName": "Employee Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Shift Start",
+              "displayName": "Shift Start",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Last Message",
+              "displayName": "Last Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Updated At",
+              "displayName": "Updated At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9b0d9f0d-63cb-4066-ab43-1e6dd5d2f0a5",
+      "name": "Mark Shift Cancelled",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2120,
+        920
+      ]
+    },
+    {
+      "id": "932be293-816c-48cf-9885-cb13bbd48701",
+      "name": "Daily Reminder Check",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "2549cb55-3c13-4826-8027-3f50fd031b9a",
+      "name": "Get Upcoming Shifts",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Select the shifts spreadsheet"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Shifts"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1955090a-3e55-4023-86c7-39ac78c64ded",
+      "name": "Shifts in Next 24 Hours",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        520,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ String($json['Shift Start'] ?? '').toDateTime() > $now && String($json['Shift Start'] ?? '').toDateTime() <= $now.plus({ hours: 24 }) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "leftValue": "={{ $json.Status ?? '' }}",
+              "rightValue": "Cancelled",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c6b327f0-05e4-457d-a1f0-8cd581cdb298",
+      "name": "Send Reminder",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        780,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "phoneNumberId": "<__PLACEHOLDER_VALUE__WhatsApp Business phone number ID (sender)__>",
+        "recipientPhoneNumber": "={{ $json.Phone }}",
+        "messageType": "text",
+        "textBody": "=Hi {{ $json['Employee Name'] }}, this is a reminder of your upcoming shift on {{ String($json['Shift Start']).toDateTime().setZone('America/Bogota').toFormat('cccc d LLL, h:mm a') }}. Reply to confirm, request a change, or cancel."
+      }
+    }
+  ],
+  "connections": {
+    "WhatsApp Incoming Message": {
+      "main": [
+        [
+          {
+            "node": "Extract Message Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Message Data": {
+      "main": [
+        [
+          {
+            "node": "Find Employee Shifts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Employee Shifts": {
+      "main": [
+        [
+          {
+            "node": "Keep Upcoming Shifts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep Upcoming Shifts": {
+      "main": [
+        [
+          {
+            "node": "Sort by Shift Start",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sort by Shift Start": {
+      "main": [
+        [
+          {
+            "node": "Select Next Shift",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select Next Shift": {
+      "main": [
+        [
+          {
+            "node": "Classify Intent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Intent": {
+      "main": [
+        [
+          {
+            "node": "Route by Intent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Intent": {
+      "main": [
+        [
+          {
+            "node": "Mark Shift Confirmed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Change Requested",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Shift Cancelled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Shift Confirmed": {
+      "main": [
+        [
+          {
+            "node": "Send WhatsApp Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Change Requested": {
+      "main": [
+        [
+          {
+            "node": "Send WhatsApp Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Shift Cancelled": {
+      "main": [
+        [
+          {
+            "node": "Send WhatsApp Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily Reminder Check": {
+      "main": [
+        [
+          {
+            "node": "Get Upcoming Shifts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Upcoming Shifts": {
+      "main": [
+        [
+          {
+            "node": "Shifts in Next 24 Hours",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shifts in Next 24 Hours": {
+      "main": [
+        [
+          {
+            "node": "Send Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false,
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
